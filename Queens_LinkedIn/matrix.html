@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Matrix Colour Input</title>
+
+<style>
+
+body{
+    font-family: Arial;
+    padding:20px;
+}
+
+#grid{
+    display:grid;
+    margin-top:20px;
+    gap:2px;
+}
+
+.cell{
+    width:40px;
+    height:40px;
+    border:1px solid black;
+    background:white;
+    cursor:pointer;
+}
+
+.palette{
+    width:40px;
+    height:40px;
+    display:inline-block;
+    border:2px solid black;
+    margin:5px;
+    cursor:pointer;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Matrix Colour Input</h1>
+
+Enter n :
+<input type="number" id="sizeInput">
+<button onclick="createGrid()">Create Matrix</button>
+
+<br><br>
+
+<div>
+
+<div class="palette" style="background:#9BC88D" onclick="selectColor('green')"></div>
+<div class="palette" style="background:#D6E27F" onclick="selectColor('yellow')"></div>
+<div class="palette" style="background:#F67255" onclick="selectColor('red')"></div>
+<div class="palette" style="background:#D9D9D9" onclick="selectColor('gray')"></div>
+<div class="palette" style="background:#BDB39E" onclick="selectColor('beige')"></div>
+<div class="palette" style="background:#F0C38B" onclick="selectColor('peach')"></div>
+<div class="palette" style="background:#B9A3D8" onclick="selectColor('purple')"></div>
+<div class="palette" style="background:#89A9D6" onclick="selectColor('blue')"></div>
+<div class="palette" style="background:#FF9ACD" onclick="selectColor('pink')"></div>
+
+</div>
+
+<br>
+
+<button onclick="undoLast()">Undo Last</button>
+
+<div id="grid"></div>
+
+<br><br>
+
+<button onclick="downloadFile()">Save File</button>
+
+<script>
+
+let currentColor = null;
+let mouseDown = false;
+let actionStack = [];
+
+document.body.onmousedown = () => mouseDown = true;
+document.body.onmouseup = () => mouseDown = false;
+
+const colorMap = {
+green:"#9BC88D",
+yellow:"#D6E27F",
+red:"#F67255",
+gray:"#D9D9D9",
+beige:"#BDB39E",
+peach:"#F0C38B",
+purple:"#B9A3D8",
+blue:"#89A9D6",
+pink:"#FF9ACD"
+};
+
+let colorData = {
+green:[],
+yellow:[],
+red:[],
+gray:[],
+beige:[],
+peach:[],
+purple:[],
+blue:[],
+pink:[]
+};
+
+function selectColor(color){
+currentColor = color;
+}
+
+function paintCell(cell,i,j){
+
+if(!currentColor) return;
+
+let coord = i + " " + j;
+
+/* Remove this cell from all previous colors */
+
+for(let color in colorData){
+colorData[color] =
+colorData[color].filter(c => c !== coord);
+}
+
+/* Apply new color */
+
+cell.style.background = colorMap[currentColor];
+
+/* Prevent duplicate entries */
+
+if(!colorData[currentColor].includes(coord)){
+colorData[currentColor].push(coord);
+}
+
+/* Save action for undo */
+
+actionStack.push({
+row:i,
+col:j,
+color:currentColor
+});
+
+}
+
+function createGrid(){
+
+let n = parseInt(document.getElementById("sizeInput").value);
+
+let grid = document.getElementById("grid");
+
+grid.innerHTML = "";
+
+grid.style.gridTemplateColumns = `repeat(${n},40px)`;
+
+/* Reset stored data */
+
+for(let color in colorData){
+colorData[color] = [];
+}
+
+actionStack = [];
+
+for(let i=0;i<n;i++){
+
+for(let j=0;j<n;j++){
+
+let cell = document.createElement("div");
+
+cell.className = "cell";
+
+cell.id = i + "-" + j;
+
+cell.title = i + "," + j;
+
+cell.onclick = function(){
+paintCell(cell,i,j);
+};
+
+cell.onmouseover = function(){
+if(mouseDown){
+paintCell(cell,i,j);
+}
+};
+
+cell.oncontextmenu = function(e){
+
+e.preventDefault();
+
+cell.style.background = "white";
+
+let coord = i + " " + j;
+
+for(let color in colorData){
+colorData[color] =
+colorData[color].filter(c => c !== coord);
+}
+
+};
+
+grid.appendChild(cell);
+
+}
+
+}
+
+}
+
+function undoLast(){
+
+if(actionStack.length === 0) return;
+
+let last = actionStack.pop();
+
+let cell = document.getElementById(last.row + "-" + last.col);
+
+cell.style.background = "white";
+
+colorData[last.color] =
+colorData[last.color].filter(coord => coord !== (last.row + " " + last.col));
+
+}
+
+function downloadFile(){
+
+let n = document.getElementById("sizeInput").value;
+
+let usedColors = [];
+
+for(let color in colorData){
+if(colorData[color].length > 0){
+usedColors.push(color);
+}
+}
+
+let content = n + "\n";
+content += usedColors.length + "\n";
+
+usedColors.forEach(color => {
+
+content += color + "\n";
+content += colorData[color].join(" ") + "\n";
+
+});
+
+let blob = new Blob([content], {type:"text/plain"});
+
+let link = document.createElement("a");
+
+link.href = URL.createObjectURL(blob);
+
+link.download = "input.txt";
+
+link.click();
+
+}
+
+</script>
+
+</body>
+</html>
